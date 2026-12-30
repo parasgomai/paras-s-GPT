@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>paras's gpt</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f9;
+      color: #1e293b;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 760px;
+      height: 90vh;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+
+    .online {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .online::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #f8fafc;
+    }
+
+    .message-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-row.bot {
+      justify-content: flex-start;
+    }
+
+    .bubble {
+      max-width: 78%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .message-row.user .bubble {
+      background: #2563eb;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-row.bot .bubble {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 10px;
+      padding: 14px 16px;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+
+    .chat-input {
+      flex: 1;
+      resize: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #0f172a;
+      background: #f8fafc;
+      outline: none;
+      min-height: 44px;
+      max-height: 140px;
+    }
+
+    .chat-input:focus {
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .send-btn {
+      padding: 0 20px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .send-btn:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <header class="chat-header">
+      <div class="chat-title">paras's gpt</div>
+      <span class="online">online</span>
+    </header>
+
+    <main id="chatMessages" class="chat-messages">
+      <div class="message-row bot">
+        <div class="bubble">Hi! I'm paras's gpt. How can I help you today?</div>
+      </div>
+    </main>
+
+    <form id="chatForm" class="chat-form">
+      <textarea
+        id="chatInput"
+        class="chat-input"
+        rows="1"
+        placeholder="Type your message..."
+        required
+      ></textarea>
+      <button id="sendBtn" class="send-btn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    const conversation = [];
+
+    function appendMessage(role, text = "") {
+      const row = document.createElement("div");
+      row.className = `message-row ${role}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+
+      row.appendChild(bubble);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return bubble;
+    }
+
+    function setLoading(isLoading) {
+      sendBtn.disabled = isLoading;
+      chatInput.disabled = isLoading;
+      sendBtn.textContent = isLoading ? "..." : "Send";
+    }
+
+    chatInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    chatForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const userText = chatInput.value.trim();
+      if (!userText) return;
+
+      chatInput.value = "";
+      appendMessage("user", userText);
+      conversation.push({ role: "user", content: userText });
+
+      const botBubble = appendMessage("bot", "");
+      setLoading(true);
+
+      let assistantReply = "";
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: conversation }),
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error || `Request failed (${response.status})`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split("\n\n");
+          buffer = events.pop();
+
+          for (const rawEvent of events) {
+            if (!rawEvent) continue;
+            if (rawEvent.trim() === "data: [done]") {
+              break;
+            }
+
+            const chunkText = rawEvent
+              .split("\n")
+              .filter((line) => line.startsWith("data:"))
+              .map((line) => line.slice(5))
+              .join("\n");
+
+            if (chunkText) {
+              assistantReply += chunkText;
+              botBubble.textContent = assistantReply;
+              chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+          }
+        }
+
+        if (assistantReply) {
+          conversation.push({ role: "assistant", content: assistantReply });
+        }
+      } catch (error) {
+        botBubble.textContent = `Error: ${error.message}`;
+      } finally {
+        setLoading(false);
+        chatInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
